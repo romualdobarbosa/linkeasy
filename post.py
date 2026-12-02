@@ -330,11 +330,21 @@ def find_images(post_file: Path) -> list[Path]:
     return images
 
 
+# O campo commentary da API de posts usa o formato "little text", em que estes caracteres
+# são marcação. Sem barra antes, o LinkedIn corta o texto no primeiro "(" ou similar.
+LITTLE_TEXT_RESERVED = set("\\|{}@[]()<>#*_~")
+
+
+def escape_commentary(text: str) -> str:
+    """Escapa os caracteres reservados do little text para o texto sair inteiro."""
+    return "".join("\\" + ch if ch in LITTLE_TEXT_RESERVED else ch for ch in text)
+
+
 def publish(token: str, text: str, image_paths: list[Path] | None = None) -> str:
     """Publica o post e devolve o ID (header x-restli-id da resposta)."""
     body = {
         "author": f"urn:li:person:{get_person_id()}",
-        "commentary": text,
+        "commentary": escape_commentary(text),
         "visibility": "PUBLIC",
         "distribution": {
             "feedDistribution": "MAIN_FEED",

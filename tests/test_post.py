@@ -50,6 +50,31 @@ def registra_upload(rsps, n=1):
         rsps.add(responses.PUT, f"{UPLOAD_URL}{i}", status=201)
 
 
+# --- texto do post (formato little text da API) ----------------------------------------
+
+
+def test_escape_commentary_escapa_reservados_do_little_text():
+    texto = "ciclo de 113 (viagem?) [a] {b} <c> @d #e *f* _g_ ~h~ |i| \\j"
+    esperado = (
+        "ciclo de 113 \\(viagem?\\) \\[a\\] \\{b\\} \\<c\\> \\@d \\#e "
+        "\\*f\\* \\_g\\_ \\~h\\~ \\|i\\| \\\\j"
+    )
+    assert post.escape_commentary(texto) == esperado
+
+
+def test_escape_commentary_mantem_texto_comum():
+    texto = "Média de 99, 99 − 1 − 1,65 × 6,9 ≈ 86. kkkk?"
+    assert post.escape_commentary(texto) == texto
+
+
+@responses.activate
+def test_publish_envia_texto_escapado():
+    registra_post_ok(responses)
+    post.publish("tok", "o de 113 (acho que viagem) puxa")
+    enviado = post.json.loads(responses.calls[0].request.body)
+    assert enviado["commentary"] == "o de 113 \\(acho que viagem\\) puxa"
+
+
 # --- requisições, retry e erros ---------------------------------------------------------
 
 
@@ -457,7 +482,7 @@ def test_main_publica_vencido_grava_estado_e_move(fila, tmp_path):
     }
     assert corpo == post.parse_post(EXEMPLO)[1]
     enviado = post.json.loads(responses.calls[0].request.body)
-    assert enviado["commentary"] == corpo
+    assert enviado["commentary"] == post.escape_commentary(corpo)
 
 
 @responses.activate
